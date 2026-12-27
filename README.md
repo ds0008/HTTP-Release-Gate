@@ -72,6 +72,8 @@ For a standalone download, get [release-check.pyz](https://github.com/ppsudipta/
 - [Reproduce a slow HTTP 200 with Node.js](https://github.com/ppsudipta/HTTP-Release-Gate/tree/main/examples/node)
 - [Check a Kubernetes pod or use GitLab and Jenkins](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/examples/README.md) · [Docker](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/usage.md#docker) · [Prometheus and Grafana](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/prometheus.md)
 
+On the main branch, try [bounded concurrent GET requests, p99 and error budgets](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/usage.md#bounded-concurrency-and-error-budgets) from a source checkout. These CLI options are not in v0.7.1.
+
 The gate samples a local service. Your pipeline handles deployment and rollback. Use a separate load test for capacity planning.
 
 ## Contribute

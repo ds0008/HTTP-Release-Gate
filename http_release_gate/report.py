@@ -38,7 +38,11 @@ def explain(report):
     if report["samples"] > 0 and report["outcomes"].get("transport_error") == report["samples"]:
         target = f"port {report['port']}" if report.get("port") else "the service"
         reasons.append(f"Could not connect to {target}. Is your app running?")
-    if report["outcomes"].get("ok", 0) * 100 < report["minimum_pct"] * report["samples"]:
+    if report.get("p99_exceeded"):
+        reasons.append(f"p99 was {report['p99_ms']} ms, above {report['max_p99_ms']} ms.")
+    if report.get("error_budget_exceeded"):
+        reasons.append(f"Error rate exceeded {report['max_error_pct']}% before rounding.")
+    elif "max_error_pct" not in report and report["outcomes"].get("ok", 0) * 100 < report["minimum_pct"] * report["samples"]:
         reasons.append(f"Success was {percent(report)}, below the required {report['minimum_pct']}%.")
     if report.get("drift"):
         reasons.append("Response shape drift: " + "; ".join(report["drift"][:5]) + ".")
@@ -125,7 +129,7 @@ def html_report(report: dict) -> str:
     label = "Synthetic demo" if "demo" in report else "Local HTTP check"
     cards = card("Baseline", report["baseline"]) if "baseline" in report else ""
     cards += card("Candidate", report)
-    footer = (f"Minimum success {report['minimum_pct']}% · Each tile is one sequential request. "
+    footer = (f"Minimum success {report['minimum_pct']}% · Each tile represents one request in submission order. "
               "Underlined numbers mark failures. Gold bars mark individual requests over the p95 limit. "
               "No deployment changes were made.")
     return _render_html_shell(decision, label, explain(report), cards, footer)
@@ -139,6 +143,6 @@ def html_suite_report(decision: str, reports: list[dict]) -> str:
         for i, r in enumerate(reports, 1)
     )
     summary = f"Checked {len(reports)} endpoint(s). Overall decision: {upper}."
-    footer = ("Each tile is one sequential request. Underlined numbers mark failures. "
+    footer = ("Each tile represents one request in submission order. Underlined numbers mark failures. "
               "Gold bars mark individual requests over the p95 limit. No deployment changes were made.")
     return _render_html_shell(upper, "YAML policy suite", summary, cards, footer)

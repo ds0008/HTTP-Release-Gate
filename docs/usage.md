@@ -175,3 +175,21 @@ The socket timeout is 1–60000 milliseconds per blocking operation, including r
 ```
 
 Start your app and check out the policy first. In suite mode the Action exports the overall `decision` and writes a per-route table to the job summary. Single checks also support `expect-json`, `timeout-ms` and `junit` inputs. The project's [own CI workflow](../.github/workflows/release-reliability-tests.yml) posts one updated comment on same-repository PRs in a separate job without a checkout. Forks receive job summaries only. Using the Action alone does not grant write permissions or post comments.
+
+## Bounded concurrency and error budgets
+
+Available from a checkout of main after v0.7.1. These options are for the Python CLI. From the repository root, run a repeatable local GET against a test service you control.
+
+```sh
+python3 -m http_release_gate --port 8001 --route /products --require-key products \
+  --samples 100 --concurrency 4 --max-error-pct 1 --max-p95-ms 250 --max-p99-ms 500 --format text
+```
+
+Four workers share **100 total attempts**. Each attempt uses a fresh connection. The timer starts in the worker, so queue time is excluded. Results and one-based failure positions follow submission order. Keep the default of one worker to measure sequential behavior.
+
+- Choose 1–8 workers, at most the sample count. Multiple workers require a single GET route on 127.0.0.1. Omit keep-alive, baseline comparison and shape files. The gate never retries failed work. Interrupting cancels queued work and waits for active requests to finish. Keep a separate CI job timeout.
+- Use `--max-error-pct` instead of `--min-pct`. Acceptable limits span 0 to 99.99 with up to two decimal places. The gate compares exact counts before display rounding. At 1%, one failure in 100 passes but one in 20 blocks.
+- `--max-p99-ms` accepts 1–3600000 whole milliseconds. Rank is `ceil(0.99 × N)` across all work attempts, including failures. Below 100 samples p99 is the slowest request. Equality passes. Every configured limit must pass.
+- Both new limits apply to single checks only. Use text or JSON for detailed measurements. YAML suites and the composite Action do not expose these options yet.
+
+This short check can reveal errors that appear when requests overlap. Capacity planning still calls for a sustained load test.

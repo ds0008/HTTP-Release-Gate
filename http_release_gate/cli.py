@@ -1,5 +1,7 @@
 """Check a local HTTP service before promoting a build. Python 3.10+."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import re
 from dataclasses import replace
 from .suite import assertion, integer, load_policy, write_junit
 from collections import Counter
@@ -107,10 +109,37 @@ def probe(port: int, endpoint: str, required_key: str | None = None, *,
             connection.close()
 
 
+def error_budget(value: str) -> int:
+    """Parse percentage points to integer basis points without float rounding."""
+    if not re.fullmatch(r"[0-9]{1,3}(?:[.][0-9]{1,2})?", value):
+        raise argparse.ArgumentTypeError("use a percentage with at most two decimal places")
+    whole, _, fraction = value.partition(".")
+    points = int(whole) * 100 + int(fraction.ljust(2, "0"))
+    if points >= 10000:
+        raise argparse.ArgumentTypeError("error limit must be less than 100%")
+    return points
+
+
+def parallel_samples(port, work, key, request, samples, workers):
+    def attempt(index):
+        started = time.perf_counter_ns()
+        result = probe(port, work, key, read_body=True, request=request)
+        return index, result, time.perf_counter_ns() - started
+
+    pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="gate-worker")
+    try:
+        # The CLI caps this list at 100. Consume in submission order.
+        futures = [pool.submit(attempt, i) for i in range(1, samples + 1)]
+        return [future.result() for future in futures]
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
+
+
 def check(port: int, ready: str | None, work: str, samples: int, min_pct: int,
           key: str | None, max_p95_ms: int | None = None, *,
           request: Request = Request(), ready_retries: int = 0,
-          ready_retry_delay_ms: int = 250) -> dict:
+          ready_retry_delay_ms: int = 250, concurrency: int = 1,
+          max_p99_ms: int | None = None, error_bps: int | None = None) -> dict:
     # Only the work route receives credentials or a body.
     if ready is None:
         readiness = "skipped"
@@ -132,7 +161,13 @@ def check(port: int, ready: str | None, work: str, samples: int, min_pct: int,
         probe_kwargs["captured_shape"] = captured_shape
     if request.shape is not None:
         probe_kwargs["drift_out"] = drift_lines
-    if readiness in ("ok", "skipped"):
+    if readiness in ("ok", "skipped") and concurrency > 1:
+        for index, result, elapsed in parallel_samples(port, work, key, request, samples, concurrency):
+            durations.append(elapsed)
+            results[result] += 1
+            if result != "ok":
+                failures.append({"request": index, "outcome": result})
+    elif readiness in ("ok", "skipped"):
         conn = _make_connection(port, request) if request.keep_alive else None
         try:
             for index in range(1, samples + 1):
@@ -154,7 +189,14 @@ def check(port: int, ready: str | None, work: str, samples: int, min_pct: int,
     # Nearest rank, using every work attempt including failures. Exclude readiness.
     p95_ns = sorted(durations)[(95 * total - 1) // 100] if total else None
     slow = max_p95_ms is not None and total > 0 and p95_ns > max_p95_ms * 1_000_000
-    passed = total > 0 and 100 * results["ok"] >= min_pct * total and not slow
+    p99_ns = sorted(durations)[(99 * total - 1) // 100] if total and max_p99_ms is not None else None
+    tail_slow = p99_ns is not None and p99_ns > max_p99_ms * 1_000_000
+    if error_bps is None:
+        over_budget = 100 * results["ok"] < min_pct * total
+    else:
+        over_budget = 10000 * (total - results["ok"]) > error_bps * total
+        min_pct = (10000 - error_bps) / 100
+    passed = total > 0 and not (over_budget or slow or tail_slow)
     report = {"decision": "pass" if passed else "block", "port": port, "ready": readiness,
               "samples": total, "minimum_pct": min_pct,
               "error_pct": round(100 * (total - results["ok"]) / total, 2) if total else None,
@@ -163,6 +205,13 @@ def check(port: int, ready: str | None, work: str, samples: int, min_pct: int,
               "durations_ms": [ns / 1_000_000 for ns in durations],
               "success_pct": round(100 * results["ok"] / total, 2) if total else None,
               "outcomes": dict(results), "failures": failures}
+    if concurrency > 1:
+        report["concurrency"] = concurrency
+    if max_p99_ms is not None:
+        report.update(p99_ms=p99_ns / 1_000_000 if p99_ns is not None else None,
+                      max_p99_ms=max_p99_ms, p99_exceeded=tail_slow)
+    if error_bps is not None:
+        report.update(max_error_pct=error_bps / 100, error_budget_exceeded=over_budget)
     if drift_lines:
         report["drift"] = drift_lines
     if captured_shape:
@@ -193,7 +242,15 @@ def render(report):
     prefix = (f"Baseline    {percent(report['baseline'])} · p95 {latency(report['baseline'])}\n"
               if "baseline" in report else "")
     errors = "skipped" if pct is None else f"{report['error_pct']:g}%"
-    return prefix + (f"Readiness   {report['ready']}\n"
+    extra = ""
+    if "concurrency" in report:
+        extra += f"Workers     {report['concurrency']}\n"
+    if "p99_ms" in report:
+        value = "skipped" if report["p99_ms"] is None else f"{report['p99_ms']} ms"
+        extra += f"p99         {value} (limit {report['max_p99_ms']} ms)\n"
+    if "max_error_pct" in report:
+        extra += f"Error limit {report['max_error_pct']}%\n"
+    return prefix + extra + (f"Readiness   {report['ready']}\n"
             f"Requests    {result}\n"
             f"Error rate  {errors}\n"
             f"p95         {latency(report)}\n"
@@ -312,6 +369,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--method", choices=["GET", "HEAD", "POST"], default="GET")
     parser.add_argument("--json-env", metavar="NAME", help="environment variable holding a repeatable JSON POST body")
     parser.add_argument("--samples", type=int, help="1 to 100 requests (default 20 GET/HEAD or 1 POST)")
+    parser.add_argument("--concurrency", type=int, help="1-8 workers for a single local GET route")
+    parser.add_argument("--max-p99-ms", type=int, help="maximum nearest-rank p99 in milliseconds")
+    parser.add_argument("--max-error-pct", type=error_budget, metavar="PERCENT",
+                        help="0 to 99.99 percent, replaces --min-pct")
     parser.add_argument("--min-pct", type=int)
     parser.add_argument("--max-p95-ms", type=int, help="block if p95 work duration exceeds this many milliseconds")
     parser.add_argument("--require-key", help="require a top-level or dot-path JSON key on work responses")
@@ -352,6 +413,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.config is not None:
         return run_suite(args, parser)
+    if args.max_error_pct is not None and args.min_pct is not None:
+        parser.error("choose --max-error-pct or --min-pct")
+    if args.max_p99_ms is not None and not 1 <= args.max_p99_ms <= 3600000:
+        parser.error("max-p99-ms must be between 1 and 3600000")
+    if args.max_error_pct is not None or args.max_p99_ms is not None:
+        if args.baseline_port is not None or args.demo == "drift" or args.interactive:
+            parser.error("p99 and error budgets require a single check")
     if args.min_pct is None:
         args.min_pct = 95
     if args.route:
@@ -367,6 +435,13 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("port must be between 1 and 65535")
     if not 1 <= args.samples <= 100 or not 1 <= args.min_pct <= 100:
         parser.error("samples and min-pct must each be between 1 and 100")
+    if args.concurrency is not None:
+        if not 1 <= args.concurrency <= min(args.samples, 8):
+            parser.error("concurrency must be 1-8 and cannot exceed samples")
+        if args.concurrency > 1 and (
+                not args.route or args.method != "GET" or args.keep_alive
+                or args.baseline_port is not None or args.save_shape is not None or args.check_shape is not None):
+            parser.error("multiple workers need one GET --route without keep-alive, baseline or shape files")
     if args.max_p95_ms is not None and args.max_p95_ms <= 0:
         parser.error("max-p95-ms must be a positive integer")
     if not 0 <= args.ready_retries <= 30:
@@ -409,7 +484,8 @@ def main(argv: list[str] | None = None) -> int:
     def measure(port: int) -> dict:
         return check(port, args.ready, args.work, args.samples, args.min_pct, args.require_key,
                      args.max_p95_ms, request=request, ready_retries=args.ready_retries,
-                     ready_retry_delay_ms=args.ready_retry_delay_ms)
+                     ready_retry_delay_ms=args.ready_retry_delay_ms,
+                     concurrency=args.concurrency or 1, max_p99_ms=args.max_p99_ms, error_bps=args.max_error_pct)
 
     def simulate(scenario: str) -> dict:
         service = LabService()

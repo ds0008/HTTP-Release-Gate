@@ -4,6 +4,8 @@ about: Show a release decision or setup step that went wrong
 title: ""
 labels: bug
 ---
+For suspected vulnerabilities, [report privately](https://github.com/ppsudipta/HTTP-Release-Gate/security/advisories/new).
+
 ## Environment
 
 Python version, OS, CLI or CI environment and revision

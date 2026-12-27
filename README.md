@@ -2,14 +2,14 @@
 
 **Stop a release when your API returns the wrong data or responds too slowly.** Run a check on your CI runner before deployment. Get a pass or block decision, the error rate and p95 latency.
 
-![Two CI runs with 20 valid HTTP 200 responses each. The second exceeds the 250 ms p95 limit and is blocked.](https://github.com/ppsudipta/HTTP-Release-Gate/releases/download/v0.6.0/latency.gif)
+![Two CI runs with 20 valid HTTP 200 responses each. The second exceeds the 250 ms p95 limit and is blocked.](https://github.com/ppsudipta/HTTP-Release-Gate/releases/download/v0.7.0/latency.gif)
 
 ## GitHub Actions
 
 Start your API on the same Linux runner with Python 3.10+ and Bash. A port and one route are enough.
 
 ```yaml
-- uses: ppsudipta/HTTP-Release-Gate@v0.6.0
+- uses: ppsudipta/HTTP-Release-Gate@v0.7.0
   with:
     port: '8001'
     route: '/products.json?limit=5'
@@ -52,19 +52,21 @@ http-release-gate --port 8001 --route /api/products --samples 1 --save-shape sha
 http-release-gate --port 8001 --route /api/products --check-shape shape.json
 ```
 
-See the [full CLI & YAML reference](docs/usage.md) for `--expect-status`, `--keep-alive`, `--ignore-field`, YAML suites, and HTML/JUnit reports.
+For a CI job summary, use `--format markdown`. To check status without reading a response body, use `--method HEAD`.
 
-For a standalone download, get [release-check.pyz](https://github.com/ppsudipta/HTTP-Release-Gate/releases/download/v0.6.0/release-check.pyz) and run `python3 release-check.pyz --demo healthy`. The [GitHub release](https://github.com/ppsudipta/HTTP-Release-Gate/releases/tag/v0.6.0) includes the wheel and checksums.
+See the [full CLI & YAML reference](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/usage.md) for `--expect-status`, `--keep-alive`, `--ignore-field`, YAML suites, and HTML/JUnit reports.
+
+For a standalone download, get [release-check.pyz](https://github.com/ppsudipta/HTTP-Release-Gate/releases/download/v0.7.0/release-check.pyz) and run `python3 release-check.pyz --demo healthy`. The [GitHub release](https://github.com/ppsudipta/HTTP-Release-Gate/releases/tag/v0.7.0) includes the wheel and checksums.
 
 ## Choose your next check
 
-- [Check multiple endpoints with YAML, assert JSON values and export JUnit](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/usage.md#check-multiple-endpoints) · [Starter config](examples/starter-gate.yml)
-- [Troubleshooting (PATH, pipx, connection errors, protected `/ready`)](docs/troubleshooting.md)
+- [Check multiple endpoints with YAML, assert JSON values and export JUnit](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/usage.md#check-multiple-endpoints) · [Starter config](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/examples/starter-gate.yml)
+- [Troubleshooting (PATH, pipx, connection errors, protected `/ready`)](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/troubleshooting.md)
+- [Catch a FastAPI login page that returns HTTP 200](https://github.com/ppsudipta/HTTP-Release-Gate/tree/main/examples/fastapi)
 - [Check a Laravel API](https://github.com/ppsudipta/HTTP-Release-Gate/tree/main/examples/laravel)
-
 - [Use a private API, verified HTTPS or a JSON POST](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/usage.md#requests)
 - [Set limits, read exit codes or compare two builds](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/usage.md)
-- [Calculate a p95 latency budget with synthetic samples](docs/latency-budget.md)
+- [Calculate a p95 latency budget with synthetic samples](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/latency-budget.md)
 - [Reproduce a slow HTTP 200 with Node.js](https://github.com/ppsudipta/HTTP-Release-Gate/tree/main/examples/node)
 - [Check a Kubernetes pod or use GitLab and Jenkins](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/examples/README.md) · [Docker](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/usage.md#docker) · [Prometheus and Grafana](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/prometheus.md)
 

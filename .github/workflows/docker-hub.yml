@@ -19,14 +19,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: refs/tags/v0.6.0
+          ref: refs/tags/v0.7.0
           persist-credentials: false
       - name: Build the release and verify both outcomes
         shell: bash
         run: |
           set -euo pipefail
           [[ "$HUB_USER" =~ ^[a-z0-9][a-z0-9_-]{2,38}$ ]]
-          image="docker.io/$HUB_USER/http-release-gate:0.6.0"
+          image="docker.io/$HUB_USER/http-release-gate:0.7.0"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
           docker build --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" -t "$image" .
           docker run --rm --network none "$image" --demo healthy

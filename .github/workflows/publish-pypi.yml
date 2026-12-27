@@ -6,7 +6,7 @@ on:
         description: Existing GitHub release version without the v prefix
         required: true
         type: string
-        default: '0.6.0'
+        default: '0.7.0'
 permissions: {}
 concurrency:
   group: publish-pypi

@@ -221,7 +221,7 @@ jobs:
           fi
   publish:
     needs: [loopback-tests, kubernetes-gate]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v0.6.0 ')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v0.7.0 ')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -234,12 +234,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.6.0 evidence/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "HTTP Release Gate v0.6.0" \
-            --notes "Check multiple local GET endpoints with one YAML file. Assert exact JSON scalar values, tune socket timeouts and export JUnit XML. The CLI blocks when any endpoint fails its own policy.
+          gh release create v0.7.0 evidence/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "HTTP Release Gate v0.7.0" \
+            --notes "Save a JSON response shape from a known-good build and check the next build for missing fields or changed types. Review field names before committing shape files.
 
-          Install with pipx install http-release-gate or use $GITHUB_REPOSITORY@v0.6.0. For YAML with the standalone app or GitHub Action, install PyYAML first. Existing single-route commands still work without PyYAML in the standalone app.
+          Check nested JSON keys, accept explicit status codes, send HEAD requests, retry readiness probes or reuse connections. Give YAML checks names, export a suite as HTML and print Markdown summaries for CI. Requests are still sequential.
 
-          Thanks to the contributors of the Laravel guide and stricter JSON number parsing.
+          Install with pipx install http-release-gate==0.7.0 or run pipx upgrade http-release-gate. Use $GITHUB_REPOSITORY@v0.7.0 in GitHub Actions. Install PyYAML for YAML policies with the Action or standalone app.
 
-          [Quick start]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/v0.6.0#github-actions) · [Verification run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          Thanks to everyone who contributed the FastAPI example, HEAD probes, Markdown output, latency guide and regression tests.
+
+          [Quick start]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/v0.7.0#github-actions) · [Verification run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"

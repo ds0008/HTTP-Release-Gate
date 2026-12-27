@@ -1,6 +1,6 @@
 # HTTP Release Gate reference
 
-Use the installed `http-release-gate` command, `python3 release-check.pyz` or `python3 -m http_release_gate` from the repository root. Existing `release-check` commands and the source launcher `python3 release_check.py` still work. Check [SHA256SUMS](https://github.com/ppsudipta/HTTP-Release-Gate/releases/download/v0.6.0/SHA256SUMS) alongside the downloads.
+Use the installed `http-release-gate` command, `python3 release-check.pyz` or `python3 -m http_release_gate` from the repository root. Existing `release-check` commands and the source launcher `python3 release_check.py` still work. Check [SHA256SUMS](https://github.com/ppsudipta/HTTP-Release-Gate/releases/download/v0.7.0/SHA256SUMS) alongside the downloads.
 
 ## Requests
 
@@ -29,7 +29,7 @@ Use an ASCII path beginning with a single slash. URL-encode spaces and non-ASCII
 Set a CI secret to the complete Authorization header value, including its scheme. For the CLI, supply the variable name using `--auth-env API_AUTH`. For GitHub Actions, use `auth: 'true'`. A missing or empty variable stops the check before any request. Use only trusted code and an isolated test service with a limited test credential. Never send secrets to a contributor's unreviewed build.
 
 ```yaml
-- uses: ppsudipta/HTTP-Release-Gate@v0.6.0
+- uses: ppsudipta/HTTP-Release-Gate@v0.7.0
   env:
     HTTP_RELEASE_GATE_AUTHORIZATION: ${{ secrets.TEST_API_AUTH }}
   with:
@@ -65,9 +65,9 @@ http-release-gate --port 8001 --ready /health --work /api/products \
 At least 49 of 50 requests must succeed and the 48th fastest request must complete within 350 ms. Measure a known-good build under comparable conditions before choosing limits.
 
 1. When enabled, readiness requires HTTP 200. A failure skips work for that build.
-2. Count each failed work request. Non-200 status, transport failure, truncated or oversized bodies and failed JSON checks count as errors. Successful bodies must fit within 1 MiB, or 64 KiB with JSON validation.
+2. Count each failed work request. An unexpected status (HTTP 200 is the default), transport failure, truncated or oversized bodies and failed JSON checks count as errors. Successful bodies must fit within 1 MiB, or 64 KiB with JSON validation.
 3. Compare the exact success count against the configured minimum. Equality passes.
-4. Measure every work attempt from connection setup through completion, including failures. For HTTP 200 this includes reading the body and any JSON validation. Other responses stop at the headers. Exclude readiness. Sort durations and take rank `ceil(0.95 × count)`. Below 20 samples this is the maximum. Compare before rounding. Equality passes.
+4. Measure every work attempt from connection setup through completion, including failures. For an expected status this includes reading the body and any JSON validation. With the default connection settings, unexpected responses stop at the headers. Exclude readiness. Sort durations and take rank `ceil(0.95 × count)`. Below 20 samples this is the maximum. Compare before rounding. Equality passes.
 
 The default timeout is two seconds per blocking socket operation. Set a separate total job deadline. A small sequential sample can catch a regression but cannot establish long-term availability. See the [worked latency budget guide](latency-budget.md) for the effect of sample size and the limit boundary.
 
@@ -135,7 +135,7 @@ endpoints:
 
 Every route is checked in order, even after a block. Each must meet its own thresholds. The output uses endpoint numbers in file order to avoid disclosing URLs or expected values. A failed policy exits 1. Invalid configuration exits 2 before sending traffic. Files must fit in 64 KiB. Duplicate keys, anchors, aliases, explicit tags and unknown options are rejected.
 
-The top-level port and endpoints are required. Each endpoint needs a route. Optional `name` (non-sensitive label for reports) and `expect-status` (integer or list of status codes) are supported per endpoint. Defaults are 20 samples and 95% minimum success. Endpoint timeout overrides the file timeout. The optional p95 budget ranges from 1 to 3600000 ms. Suite mode supports `--https`, `--ca-file`, `--keep-alive`, `--html`, text, JSON and JUnit. Use single-check mode for authenticated calls, POST, comparisons, readiness, and Prometheus.
+The top-level port and endpoints are required. Each endpoint needs a route. Optional `name` (non-sensitive label for reports) and `expect-status` (integer or list of status codes) are supported per endpoint. Defaults are 20 samples and 95% minimum success. Endpoint timeout overrides the file timeout. The optional p95 budget ranges from 1 to 3600000 ms. Suite mode supports `--https`, `--ca-file`, `--keep-alive`, `--html`, text, JSON, Markdown and JUnit. Use single-check mode for authenticated calls, POST, comparisons, readiness, and Prometheus.
 
 ### Values, timeouts and JUnit
 
@@ -163,7 +163,7 @@ The socket timeout is 1–60000 milliseconds per blocking operation, including r
 
 ```yaml
 - run: python3 -m pip install "PyYAML>=6.0.2,<7"
-- uses: ppsudipta/HTTP-Release-Gate@v0.6.0
+- uses: ppsudipta/HTTP-Release-Gate@v0.7.0
   with:
     config: examples/gate.yml
     junit: gate.xml

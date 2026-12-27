@@ -58,4 +58,6 @@ The gate samples a local service. Your pipeline handles deployment and rollback.
 
 [Pick a first issue](https://github.com/ppsudipta/HTTP-Release-Gate/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) or [help with an integration](https://github.com/ppsudipta/HTTP-Release-Gate/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22). Comment on the issue before starting. The [contributing guide](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/CONTRIBUTING.md) shows how to run the tests locally.
 
+If HTTP Release Gate helped you catch a regression, consider giving [the project a star on GitHub](https://github.com/ppsudipta/HTTP-Release-Gate).
+
 [![CI](https://github.com/ppsudipta/HTTP-Release-Gate/actions/workflows/release-reliability-tests.yml/badge.svg?branch=main)](https://github.com/ppsudipta/HTTP-Release-Gate/actions/workflows/release-reliability-tests.yml) · [GitHub Marketplace](https://github.com/marketplace/actions/http-release-gate-by-sudipta) · [MIT license](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/LICENSE)

@@ -221,7 +221,7 @@ jobs:
           fi
   publish:
     needs: [loopback-tests, kubernetes-gate]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v0.7.0 ')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v0.7.1 ')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -234,14 +234,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.7.0 evidence/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "HTTP Release Gate v0.7.0" \
-            --notes "Save a JSON response shape from a known-good build and check the next build for missing fields or changed types. Review field names before committing shape files.
+          gh release create v0.7.1 evidence/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "HTTP Release Gate v0.7.1" \
+            --notes "This documentation patch replaces the broken PyPI preview with a directly hosted comparison of two measured runs. The README also links to the animated CI report.
 
-          Check nested JSON keys, accept explicit status codes, send HEAD requests, retry readiness probes or reuse connections. Give YAML checks names, export a suite as HTML and print Markdown summaries for CI. Requests are still sequential.
+          Runtime behavior is unchanged from v0.7.0. The Docker image remains at 0.7.0.
 
-          Install with pipx install http-release-gate==0.7.0 or run pipx upgrade http-release-gate. Use $GITHUB_REPOSITORY@v0.7.0 in GitHub Actions. Install PyYAML for YAML policies with the Action or standalone app.
-
-          Thanks to everyone who contributed the FastAPI example, HEAD probes, Markdown output, latency guide and regression tests.
-
-          [Quick start]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/v0.7.0#github-actions) · [Verification run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          [Quick start]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/v0.7.1#github-actions) · [Verification run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"

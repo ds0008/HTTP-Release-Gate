@@ -2,14 +2,16 @@
 
 **Stop a release when your API returns the wrong data or responds too slowly.** Run a check on your CI runner before deployment. Get a pass or block decision, the error rate and p95 latency.
 
-![Two CI runs with 20 valid HTTP 200 responses each. The second exceeds the 250 ms p95 limit and is blocked.](https://github.com/ppsudipta/HTTP-Release-Gate/releases/download/v0.7.0/latency.gif)
+![Both checks returned HTTP 200 on all 20 requests. The first passed at 0.54 ms p95 and the second exceeded the 250 ms limit at 400.64 ms.](https://raw.githubusercontent.com/ppsudipta/HTTP-Release-Gate/main/docs/latency.png)
+
+[View the comparison](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/latency.png) · [Watch the original CI walkthrough](https://github.com/ppsudipta/HTTP-Release-Gate/releases/download/v0.7.0/latency.gif)
 
 ## GitHub Actions
 
 Start your API on the same Linux runner with Python 3.10+ and Bash. A port and one route are enough.
 
 ```yaml
-- uses: ppsudipta/HTTP-Release-Gate@v0.7.0
+- uses: ppsudipta/HTTP-Release-Gate@v0.7.1
   with:
     port: '8001'
     route: '/products.json?limit=5'
@@ -56,7 +58,7 @@ For a CI job summary, use `--format markdown`. To check status without reading a
 
 See the [full CLI & YAML reference](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/usage.md) for `--expect-status`, `--keep-alive`, `--ignore-field`, YAML suites, and HTML/JUnit reports.
 
-For a standalone download, get [release-check.pyz](https://github.com/ppsudipta/HTTP-Release-Gate/releases/download/v0.7.0/release-check.pyz) and run `python3 release-check.pyz --demo healthy`. The [GitHub release](https://github.com/ppsudipta/HTTP-Release-Gate/releases/tag/v0.7.0) includes the wheel and checksums.
+For a standalone download, get [release-check.pyz](https://github.com/ppsudipta/HTTP-Release-Gate/releases/download/v0.7.1/release-check.pyz) and run `python3 release-check.pyz --demo healthy`. The [GitHub release](https://github.com/ppsudipta/HTTP-Release-Gate/releases/tag/v0.7.1) includes the wheel and checksums.
 
 ## Choose your next check
 

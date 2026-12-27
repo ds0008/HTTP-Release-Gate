@@ -26,3 +26,5 @@ A useful first contribution is a focused test for an uncovered HTTP edge case. C
 The runtime lives in `http_release_gate/`. Start with `cli.py` for decisions, `request.py` for input validation and `report.py` for the HTML report. The composite Action passes inputs through `tools/action_gate.py`. Examples and local HTTP fixtures live in `examples/` and `tests/`.
 
 To record the optional lab walkthrough, install Playwright, Chromium and ffmpeg and run `python3 -m tools.record_walkthrough` from the repository root.
+
+If you find the project useful, you can [star it on GitHub](https://github.com/ppsudipta/HTTP-Release-Gate). Stars are optional and never affect how we review contributions.

@@ -164,7 +164,8 @@ class Requests(unittest.TestCase):
                 subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
                                 "-subj", "/CN=fixture", "-addext", "subjectAltName=IP:" + ip,
                                 "-keyout", str(key), "-out", str(cert)], capture_output=True, check=True)
-                tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                tls = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+                tls.minimum_version = ssl.TLSVersion.TLSv1_2
                 tls.load_cert_chain(cert, key)
                 with fixture(tls) as server:
                     args = ("--https", "--samples", "1", "--auth-env", "TEST_AUTH")
